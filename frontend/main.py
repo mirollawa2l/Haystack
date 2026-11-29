@@ -6,14 +6,47 @@ import time
 import json
 import logging
 import sys
+import asyncio
+import httpx
 
+from contextlib import asynccontextmanager
+from fastapi.responses import JSONResponse
+
+from .clients import InternalClient
+from .config import CONNECT_TIMEOUT, READ_TIMEOUT
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+
+    timeout = httpx.Timeout(
+        READ_TIMEOUT,
+        connect=CONNECT_TIMEOUT,
+        pool=CONNECT_TIMEOUT
+    )
+
+    limits = httpx.Limits(
+        max_connections=100, #max no. of conn managed by pool
+        max_keepalive_connections=20 #max idle connections retained for use
+    )
+
+    async with httpx.AsyncClient(
+        timeout=timeout,
+        limits=limits,
+        trust_env=False
+    ) as client:
+
+        app.state.internal = InternalClient(client)
+
+        yield
 
 app = FastAPI(
     title="Haystack Photo Object Store",
     description="Public API Gateway for Haystack",
-    version="1.0.0"
+    version="1.0.0",
+    lifespan=lifespan
 )
-
+#lifespan mechanism allows us to initialize shared 
+#resources during startup and release them during shutdown.
 
 # Configure structured logging
 logger = logging.getLogger("haystack.frontend")
@@ -83,6 +116,39 @@ async def liveness_check():
     return {"status": "alive"}
 
 
+
 @app.get("/healthz")
-async def health_check():
-    return {"status": "ok"}
+async def health_check(request: Request):
+
+    internal = request.app.state.internal
+
+    request_id = request.state.request_id
+
+    directory_ok, photo_access_ok = await asyncio.gather(
+
+        internal.check_service(
+            "directory",
+            request_id
+        ),
+
+        internal.check_service(
+            "photo_access",
+            request_id
+        )
+    )
+
+    available = directory_ok and photo_access_ok
+
+    return JSONResponse(
+
+        status_code=200 if available else 503,
+
+        content={
+            "status": "ok" if available else "unavailable",
+            "services": {
+                "directory": directory_ok,
+                "photo_access": photo_access_ok
+            }
+        }
+    )
+
