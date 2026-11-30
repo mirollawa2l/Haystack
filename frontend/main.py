@@ -15,6 +15,19 @@ from fastapi.responses import JSONResponse
 from .clients import InternalClient
 from .config import CONNECT_TIMEOUT, READ_TIMEOUT
 
+from .metrics import (
+    REQUESTS_IN_PROGRESS,
+    record_request
+)
+
+from prometheus_client import (
+    generate_latest,
+    CONTENT_TYPE_LATEST
+)
+
+from fastapi.responses import Response
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
 
@@ -59,48 +72,79 @@ if not logger.handlers:
     logger.addHandler(handler)
 
 
+
 @app.middleware("http")
-async def request_logging(request: Request, call_next):
+async def request_logging_middleware(
+    request: Request,
+    call_next
+):
 
-    # Get request ID from NGINX, or generate one locally
-    request_id = request.headers.get("X-Request-ID") or uuid4().hex
+    request_id = (
+        request.headers.get("X-Request-ID")
+        or uuid4().hex
+    )
 
-    # Save it for use inside endpoints
     request.state.request_id = request_id
 
-    # Start measuring request duration
     start_time = time.perf_counter()
 
     status_code = 500
 
+    track_metrics = (
+        request.url.path != "/metrics"
+    )
+
+    if track_metrics:
+        REQUESTS_IN_PROGRESS.inc()
+
     try:
-        # Execute the requested endpoint
+
         response = await call_next(request)
 
         status_code = response.status_code
 
-        # Include request ID in the response
-        response.headers["X-Request-ID"] = request_id
+        response.headers["X-Request-ID"] = (
+            request_id
+        )
 
         return response
 
     finally:
-        # Calculate processing duration
-        duration_ms = (
+
+        duration = (
             time.perf_counter() - start_time
-        ) * 1000
+        )
 
-        log_data = {
-            "timestamp": datetime.now(timezone.utc).isoformat(),
+        if track_metrics:
+
+            REQUESTS_IN_PROGRESS.dec()
+
+            record_request(
+                request,
+                status_code,
+                duration
+            )
+
+        logger.info(json.dumps({
+
+            "timestamp": datetime.now(
+                timezone.utc
+            ).isoformat(),
+
             "service": "frontend",
-            "request_id": request_id,
-            "method": request.method,
-            "path": request.url.path,
-            "status": status_code,
-            "duration_ms": round(duration_ms, 3)
-        }
 
-        logger.info(json.dumps(log_data))
+            "request_id": request_id,
+
+            "method": request.method,
+
+            "path": request.url.path,
+
+            "status": status_code,
+
+            "duration_ms": round(
+                duration * 1000, 3
+            )
+        }))
 
 
 @app.get("/")
@@ -152,3 +196,15 @@ async def health_check(request: Request):
         }
     )
 
+
+@app.get("/metrics", include_in_schema=False)
+async def metrics():
+
+    return Response(
+
+        content=generate_latest(),
+
+        headers={
+            "Content-Type": CONTENT_TYPE_LATEST
+        }
+    )

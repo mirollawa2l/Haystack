@@ -142,6 +142,84 @@ services:
         max-size: "10m"
         max-file: "3"
 
+    
+  directory_db:
+    image: postgres:16-alpine
+
+    container_name: directory_db
+
+    environment:
+      POSTGRES_USER: haystack
+      POSTGRES_PASSWORD: haystack123
+      POSTGRES_DB: haystack_directory
+
+    expose:
+      - "5432"
+
+    volumes:
+      - directory_db_data:/var/lib/postgresql/data
+
+    networks:
+      - haystack_net
+
+    mem_limit: 512m
+
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U haystack -d haystack_directory
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  
+  directory:
+    build:
+      context: ./directory
+
+    container_name: directory
+
+    expose:
+      - "8000"
+
+    environment:
+      DATABASE_URL: postgresql://haystack:haystack123@directory_db:5432/haystack_directory
+      REDIS_URL: redis://directory_cache:6379/0
+
+    depends_on:
+      directory_db:
+        condition: service_healthy
+
+    networks:
+      - haystack_net
+
+    mem_limit: 256m
+
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/livez', timeout=2)"
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+      
+    
+
 networks:
   haystack_net:
     name: haystack_net
@@ -150,3 +228,4 @@ networks:
 volumes:
   directory_cache_data:
   photo_cache_data:
+  directory_db_data:
