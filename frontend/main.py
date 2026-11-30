@@ -26,7 +26,8 @@ from prometheus_client import (
 )
 
 from fastapi.responses import Response
-
+from .photos import router as photos_router
+from .public_metrics import public_metrics
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -58,6 +59,9 @@ app = FastAPI(
     version="1.0.0",
     lifespan=lifespan
 )
+
+app.include_router(photos_router)
+
 #lifespan mechanism allows us to initialize shared 
 #resources during startup and release them during shutdown.
 
@@ -198,13 +202,5 @@ async def health_check(request: Request):
 
 
 @app.get("/metrics", include_in_schema=False)
-async def metrics():
-
-    return Response(
-
-        content=generate_latest(),
-
-        headers={
-            "Content-Type": CONTENT_TYPE_LATEST
-        }
-    )
+async def metrics(request: Request):
+    return await public_metrics(request)

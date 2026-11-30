@@ -1,88 +1,101 @@
 
+import asyncio
 import httpx
 
 from uuid import uuid4
+from fastapi import HTTPException
+
+from frontend.clients import InternalClient
+from frontend.directory_client import DirectoryClient
+from frontend.models import DirectoryRegistration
 
 
-BASE_URL = "http://directory:8000"
+async def main():
 
-PHOTO_ID = f"integration-test-{uuid4().hex}"
+    photo_id = uuid4().hex
+    request_id = uuid4().hex
 
-photo = {
-    "photo_id": PHOTO_ID,
-    "store_locations": ["store1", "store2"],
-    "filename": "integration-test.png",
-    "content_type": "image/webp",
-    "metadata": {
-        "sizes": ["full", "thumb"]
-    }
-}
+    async with httpx.AsyncClient(
+        timeout=5.0,
+        trust_env=False
+    ) as http_client:
 
+        internal = InternalClient(http_client)
 
-with httpx.Client(
-    timeout=5,
-    trust_env=False
-) as client:
+        directory = DirectoryClient(internal)
 
-    print("\n1. Register metadata")
-
-    response = client.post(
-        f"{BASE_URL}/directory",
-        json=photo
-    )
-
-    print(response.status_code)
-    print(response.text)
-
-    assert response.status_code == 201
-
-    try:
-
-        print("\n2. First metadata read")
-
-        response = client.get(
-            f"{BASE_URL}/directory/{PHOTO_ID}"
+        registration = DirectoryRegistration(
+            photo_id=photo_id,
+            store_locations=["store1", "store2"],
+            content_type="image/webp"
         )
 
-        print(response.status_code)
-        print(response.text)
+        print("1. Registering metadata")
 
-        assert response.status_code == 200
-
-        assert response.json()["photo_id"] == PHOTO_ID
-
-        print("\n3. Second metadata read")
-
-        response = client.get(
-            f"{BASE_URL}/directory/{PHOTO_ID}"
+        registered = await directory.register(
+            registration,
+            request_id
         )
 
-        print(response.status_code)
+        print(registered.model_dump())
 
-        assert response.status_code == 200
+        try:
 
-    finally:
+            print("\n2. Retrieving metadata")
 
-        print("\n4. Delete metadata")
+            retrieved = await directory.get(
+                photo_id,
+                request_id
+            )
 
-        response = client.delete(
-            f"{BASE_URL}/directory/{PHOTO_ID}"
-        )
+            assert retrieved.photo_id == photo_id
+            assert retrieved.status == "active"
 
-        print(response.status_code)
+            print(retrieved.model_dump())
 
-        assert response.status_code == 204
+            print("\n3. Reading metadata again")
 
-    print("\n5. Read deleted metadata")
+            await directory.get(
+                photo_id,
+                request_id
+            )
 
-    response = client.get(
-        f"{BASE_URL}/directory/{PHOTO_ID}"
-    )
+            print("Second read successful")
 
-    print(response.status_code)
-    print(response.text)
+        finally:
 
-    assert response.status_code == 404
+            print("\n4. Deleting metadata")
 
-    print("\nAll directory integration tests passed.")
+            await directory.delete(
+                photo_id,
+                request_id
+            )
 
+            print("Deletion successful")
+
+        print("\n5. Checking deleted photo")
+
+        try:
+
+            await directory.get(
+                photo_id,
+                request_id
+            )
+
+        except HTTPException as exc:
+
+            assert exc.status_code == 404
+
+            print("Deleted photo correctly returns 404")
+
+        else:
+
+            raise AssertionError(
+                "Deleted photo is still accessible"
+            )
+
+        print("\nDirectory integration test passed.")
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

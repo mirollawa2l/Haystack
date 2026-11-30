@@ -1,0 +1,75 @@
+{
+  "summary": {
+    "PASS": 7,
+    "FAIL": 0,
+    "SKIP": 4
+  },
+  "results": [
+    {
+      "name": "health",
+      "status": "PASS",
+      "detail": "",
+      "seconds": 0.1
+    },
+    {
+      "name": "upload + read full/thumb",
+      "status": "PASS",
+      "detail": "",
+      "seconds": 0.3
+    },
+    {
+      "name": "unknown id -> 404",
+      "status": "PASS",
+      "detail": "",
+      "seconds": 0.0
+    },
+    {
+      "name": "bulk upload + consistent reads",
+      "status": "PASS",
+      "detail": "50 photos uploaded and read back twice",
+      "seconds": 6.1
+    },
+    {
+      "name": "cache hits counted in /metrics",
+      "status": "PASS",
+      "detail": "",
+      "seconds": 0.4
+    },
+    {
+      "name": "200 concurrent reads",
+      "status": "PASS",
+      "detail": "p50 263 ms, p99 512 ms",
+      "seconds": 3.5
+    },
+    {
+      "name": "delete (incl. warm cache)",
+      "status": "PASS",
+      "detail": "",
+      "seconds": 0.5
+    },
+    {
+      "name": "restart all stores",
+      "status": "SKIP",
+      "detail": "needs --stores",
+      "seconds": 0.0
+    },
+    {
+      "name": "kill one store",
+      "status": "SKIP",
+      "detail": "needs --stores",
+      "seconds": 0.0
+    },
+    {
+      "name": "kill cache",
+      "status": "SKIP",
+      "detail": "needs --cache",
+      "seconds": 0.0
+    },
+    {
+      "name": "partition one store",
+      "status": "SKIP",
+      "detail": "needs --stores, --network",
+      "seconds": 0.0
+    }
+  ]
+}

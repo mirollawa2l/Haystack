@@ -35,6 +35,7 @@ services:
       PHOTO_ACCESS_URL: http://photo_access:8000
       CONNECT_TIMEOUT: "1.0"
       READ_TIMEOUT: "5.0"
+      PHOTO_STORE_NAMES: store1,store2
   nginx:
     image: nginx:alpine
 
@@ -192,7 +193,6 @@ services:
     environment:
       DATABASE_URL: postgresql://haystack:haystack123@directory_db:5432/haystack_directory
       REDIS_URL: redis://directory_cache:6379/0
-
     depends_on:
       directory_db:
         condition: service_healthy
@@ -217,7 +217,118 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
-      
+
+  
+  prometheus:
+    image: prom/prometheus:v3.5.0
+
+    container_name: prometheus
+
+    ports:
+      - "127.0.0.1:9090:9090"
+
+    volumes:
+    - type: bind
+      source: ./monitoring/prometheus/prometheus.yml
+      target: /etc/prometheus/prometheus.yml
+      read_only: true
+      bind:
+        create_host_path: false
+
+    - prometheus_data:/prometheus
+
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--storage.tsdb.retention.time=24h"
+      - "--storage.tsdb.retention.size=256MB"
+
+    networks:
+      - haystack_net
+
+    mem_limit: 256m
+
+    healthcheck:
+      test:
+        - CMD
+        - promtool
+        - check
+        - ready
+        - "--url=http://localhost:9090"
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  store1:
+    build: ./store
+    container_name: store1
+    environment:
+      STORE_ID: store1
+      DATA_DIR: /data
+      FSYNC: 'true'
+    expose: ['8000']
+    volumes: [store1_data:/data]
+    networks: [haystack_net]
+    mem_limit: 384m
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+    logging:
+      driver: json-file
+      options: {max-size: '10m', max-file: '3'}
+  store2:
+    build: ./store
+    container_name: store2
+    environment:
+      STORE_ID: store2
+      DATA_DIR: /data
+      FSYNC: 'true'
+    expose: ['8000']
+    volumes: [store2_data:/data]
+    networks: [haystack_net]
+    mem_limit: 384m
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+    logging:
+      driver: json-file
+      options: {max-size: '10m', max-file: '3'}
+  photo_access:
+    build: ./photo_access
+    container_name: photo_access
+    environment:
+      STORE_URLS: 'store1=http://store1:8000,store2=http://store2:8000'
+      CACHE_URL: redis://cache1:6379/0
+      MIN_WRITE_REPLICAS: '2'
+      DATA_DIR: /data
+    expose: ['8000']
+    volumes: [photo_access_data:/data]
+    networks: [haystack_net]
+    mem_limit: 512m
+    depends_on:
+      store1: {condition: service_healthy}
+      store2: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/livez', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    logging:
+      driver: json-file
+      options: {max-size: '10m', max-file: '3'}    
     
 
 networks:
@@ -229,3 +340,7 @@ volumes:
   directory_cache_data:
   photo_cache_data:
   directory_db_data:
+  prometheus_data:
+  store1_data:
+  store2_data:
+  photo_access_data:
