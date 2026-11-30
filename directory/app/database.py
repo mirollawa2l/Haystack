@@ -1,17 +1,19 @@
 
 import os
 import psycopg2
-from psycopg2.extras import RealDictCursor, Json
-
 
 DATABASE_URL = os.getenv(
     "DATABASE_URL",
-    "postgresql://haystack:haystack123@localhost:5433/haystack_directory"
+    "postgresql://haystack:haystack123@directory-db:5432/haystack_directory"
 )
 
 
 def get_connection():
-    return psycopg2.connect(DATABASE_URL)
+    return psycopg2.connect(
+        DATABASE_URL,
+        connect_timeout=1,
+        options="-c statement_timeout=1000"
+    )
 
 
 def init_db():
@@ -32,6 +34,10 @@ def init_db():
             """)
 
         connection.commit()
+
+    except Exception:
+        connection.rollback()
+        raise
 
     finally:
         connection.close()
