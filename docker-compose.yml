@@ -142,6 +142,129 @@ services:
         max-size: "10m"
         max-file: "3"
 
+  store1:
+    build:
+      context: ./store
+    container_name: store1
+
+    environment:
+      STORE_ID: store1
+      DATA_DIR: /data
+      MAX_VOLUME_BYTES: "67108864" # 64 MiB per append-only volume file
+
+    expose:
+      - "8000"
+
+    volumes:
+      - store1_data:/data
+
+    networks:
+      - haystack_net
+
+    mem_limit: 256m
+
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=2)"
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  store2:
+    build:
+      context: ./store
+    container_name: store2
+
+    environment:
+      STORE_ID: store2
+      DATA_DIR: /data
+      MAX_VOLUME_BYTES: "67108864"
+
+    expose:
+      - "8000"
+
+    volumes:
+      - store2_data:/data
+
+    networks:
+      - haystack_net
+
+    mem_limit: 256m
+
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=2)"
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  photo_access:
+    build:
+      context: ./photo_access
+    container_name: photo_access
+
+    environment:
+      STORE_URLS: store1=http://store1:8000,store2=http://store2:8000
+      CACHE_URL: redis://cache1:6379/0
+      MIN_WRITE_REPLICAS: "2"
+      CACHE_TTL_SECONDS: "3600"
+      DATA_DIR: /data
+
+    expose:
+      - "8000"
+
+    volumes:
+      - photo_access_data:/data
+
+    depends_on:
+      store1:
+        condition: service_healthy
+      store2:
+        condition: service_healthy
+      cache1:
+        condition: service_started
+
+    networks:
+      - haystack_net
+
+    mem_limit: 384m
+
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/livez', timeout=2)"
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
 networks:
   haystack_net:
     name: haystack_net
@@ -150,3 +273,6 @@ networks:
 volumes:
   directory_cache_data:
   photo_cache_data:
+  store1_data:
+  store2_data:
+  photo_access_data:
