@@ -1,0 +1,4 @@
+trial,phase,started_utc,ended_utc,requests,workers,successful,failed,success_pct,duration_s,throughput_rps,mean_ms,p50_ms,p99_ms,cache_hits,cache_misses,cache_hit_pct,coordinator_disk_ops,store_pread_calls,disk_ops_per_read,cache_errors,response_bytes,valid
+1,cold,2026-11-30T21:45:12.111600+00:00,2026-11-30T21:45:12.897524+00:00,50,8,50,0,100.0,0.7781,64.2618,118.288968,115.13615,196.80467399999992,0,50,0.0,50,50,1.0,0,6008454,True
+1,warm,2026-11-30T21:45:14.172226+00:00,2026-11-30T21:45:14.841430+00:00,50,8,50,0,100.0,0.6685,74.7913,102.11281,104.5747,143.663175,50,0,100.0,0,0,0.0,0,6008454,True
+1,cache_unavailable,2026-11-30T21:45:16.888055+00:00,2026-11-30T21:45:21.477211+00:00,50,8,50,0,100.0,4.5874,10.8994,664.4672419999999,651.53905,779.59871,0,50,0.0,50,50,1.0,100,6008454,True

@@ -1,0 +1,122 @@
+[
+  {
+    "trial": 1,
+    "phase": "cold",
+    "before": {
+      "photo_access": {
+        "process_start_time_seconds": 1796070541.82,
+        "haystack_cache_hits_total": 5658.0,
+        "haystack_cache_misses_total": 614.0,
+        "haystack_photo_cache_errors_total": 387.0,
+        "haystack_photo_disk_ops_total": 613.0,
+        "haystack_photo_reads_total": 6271.0
+      },
+      "store1": {
+        "process_start_time_seconds": 1796073423.35,
+        "haystack_store_disk_reads_total": 24.0
+      },
+      "store2": {
+        "process_start_time_seconds": 1796071940.18,
+        "haystack_store_disk_reads_total": 83.0
+      }
+    },
+    "after": {
+      "photo_access": {
+        "process_start_time_seconds": 1796070541.82,
+        "haystack_cache_hits_total": 5658.0,
+        "haystack_cache_misses_total": 664.0,
+        "haystack_photo_cache_errors_total": 387.0,
+        "haystack_photo_disk_ops_total": 663.0,
+        "haystack_photo_reads_total": 6321.0
+      },
+      "store1": {
+        "process_start_time_seconds": 1796073423.35,
+        "haystack_store_disk_reads_total": 43.0
+      },
+      "store2": {
+        "process_start_time_seconds": 1796071940.18,
+        "haystack_store_disk_reads_total": 114.0
+      }
+    }
+  },
+  {
+    "trial": 1,
+    "phase": "warm",
+    "before": {
+      "photo_access": {
+        "process_start_time_seconds": 1796070541.82,
+        "haystack_cache_hits_total": 5658.0,
+        "haystack_cache_misses_total": 664.0,
+        "haystack_photo_cache_errors_total": 387.0,
+        "haystack_photo_disk_ops_total": 663.0,
+        "haystack_photo_reads_total": 6321.0
+      },
+      "store1": {
+        "process_start_time_seconds": 1796073423.35,
+        "haystack_store_disk_reads_total": 43.0
+      },
+      "store2": {
+        "process_start_time_seconds": 1796071940.18,
+        "haystack_store_disk_reads_total": 114.0
+      }
+    },
+    "after": {
+      "photo_access": {
+        "process_start_time_seconds": 1796070541.82,
+        "haystack_cache_hits_total": 5708.0,
+        "haystack_cache_misses_total": 664.0,
+        "haystack_photo_cache_errors_total": 387.0,
+        "haystack_photo_disk_ops_total": 663.0,
+        "haystack_photo_reads_total": 6371.0
+      },
+      "store1": {
+        "process_start_time_seconds": 1796073423.35,
+        "haystack_store_disk_reads_total": 43.0
+      },
+      "store2": {
+        "process_start_time_seconds": 1796071940.18,
+        "haystack_store_disk_reads_total": 114.0
+      }
+    }
+  },
+  {
+    "trial": 1,
+    "phase": "cache_unavailable",
+    "before": {
+      "photo_access": {
+        "process_start_time_seconds": 1796070541.82,
+        "haystack_cache_hits_total": 5708.0,
+        "haystack_cache_misses_total": 664.0,
+        "haystack_photo_cache_errors_total": 387.0,
+        "haystack_photo_disk_ops_total": 663.0,
+        "haystack_photo_reads_total": 6371.0
+      },
+      "store1": {
+        "process_start_time_seconds": 1796073423.35,
+        "haystack_store_disk_reads_total": 43.0
+      },
+      "store2": {
+        "process_start_time_seconds": 1796071940.18,
+        "haystack_store_disk_reads_total": 114.0
+      }
+    },
+    "after": {
+      "photo_access": {
+        "process_start_time_seconds": 1796070541.82,
+        "haystack_cache_hits_total": 5708.0,
+        "haystack_cache_misses_total": 714.0,
+        "haystack_photo_cache_errors_total": 487.0,
+        "haystack_photo_disk_ops_total": 713.0,
+        "haystack_photo_reads_total": 6421.0
+      },
+      "store1": {
+        "process_start_time_seconds": 1796073423.35,
+        "haystack_store_disk_reads_total": 73.0
+      },
+      "store2": {
+        "process_start_time_seconds": 1796071940.18,
+        "haystack_store_disk_reads_total": 134.0
+      }
+    }
+  }
+]

@@ -29,6 +29,9 @@ from fastapi.responses import Response
 from .photos import router as photos_router
 from .public_metrics import public_metrics
 
+from pathlib import Path
+from fastapi.responses import FileResponse
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
 
@@ -204,3 +207,18 @@ async def health_check(request: Request):
 @app.get("/metrics", include_in_schema=False)
 async def metrics(request: Request):
     return await public_metrics(request)
+
+@app.get("/ui", include_in_schema=False)
+async def photo_console():
+
+    return FileResponse(
+        Path(__file__).resolve().parent
+        / "static"
+        / "index.html",
+
+        media_type="text/html",
+
+        headers={
+            "Cache-Control": "no-store"
+        }
+    )
